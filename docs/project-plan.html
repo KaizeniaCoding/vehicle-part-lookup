@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Plan — Vehicle Part Lookup</title>
+    <style>
+        :root {
+            --primary: #1a56db;
+            --primary-light: #e8effd;
+            --success: #16a34a;
+            --success-light: #dcfce7;
+            --warning: #d97706;
+            --warning-light: #fef3c7;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --neutral: #64748b;
+            --neutral-light: #f1f5f9;
+            --bg: #ffffff;
+            --bg-alt: #f8fafc;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 8px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08);
+            --nav-width: 230px;
+            --aside-width: 290px;
+
+            /* Phase colours */
+            --phase-init: #6366f1;
+            --phase-init-light: #eef2ff;
+            --phase-blueprint: #0891b2;
+            --phase-blueprint-light: #ecfeff;
+            --phase-impl: #16a34a;
+            --phase-impl-light: #dcfce7;
+            --phase-support: #d97706;
+            --phase-support-light: #fef3c7;
+            --phase-closure: #64748b;
+            --phase-closure-light: #f1f5f9;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; overflow: hidden; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: var(--text);
+            background: var(--bg-alt);
+            line-height: 1.5;
+            display: grid;
+            grid-template-columns: var(--nav-width) 1fr var(--aside-width);
+            grid-template-rows: 1fr;
+            height: 100vh;
+        }
+
+        /* ── LEFT NAV ── */
+        .nav {
+            background: #1e293b;
+            color: #94a3b8;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .brand { padding: 1.25rem 1rem; border-bottom: 1px solid #334155; }
+        .brand-name { font-size: 0.95rem; font-weight: 700; color: #f1f5f9; }
+        .brand-sub { font-size: 0.7rem; color: #64748b; margin-top: 0.15rem; }
+        .nav-section {
+            padding: 1rem 0 0.25rem 1rem;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #475569;
+            font-weight: 600;
+        }
+        .nav a {
+            display: flex; align-items: center; gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-decoration: none;
+            border-left: 3px solid transparent;
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .nav a:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .nav a.active { color: #fff; background: rgba(255,255,255,0.08); border-left-color: var(--primary); }
+        .nav a .dot {
+            width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+        }
+        .nav-footer {
+            margin-top: auto; padding: 1rem;
+            font-size: 0.65rem; color: #475569; border-top: 1px solid #334155;
+        }
+
+        /* ── MAIN ── */
+        .main { overflow-y: auto; padding: 2rem 2.5rem; background: var(--bg); }
+        .page { display: none; }
+        .page.active { display: block; }
+        .page h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+        .page .page-sub { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+        h2 { font-size: 1.15rem; margin: 1.5rem 0 0.5rem; }
+        h3 { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
+        p { margin-bottom: 0.75rem; color: var(--text-muted); font-size: 0.85rem; }
+
+        /* ── RIGHT PANEL ── */
+        .aside {
+            background: var(--bg-alt);
+            border-left: 1px solid var(--border);
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+        .aside-title {
+            font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--text-muted); font-weight: 600; margin-bottom: 0.5rem;
+        }
+        .aside-section { margin-bottom: 1.5rem; }
+        .aside-card {
+            background: white; border: 1px solid var(--border); border-radius: var(--radius);
+            padding: 0.75rem; margin-bottom: 0.5rem; font-size: 0.78rem;
+        }
+        .aside-card strong { display: block; margin-bottom: 0.15rem; font-size: 0.8rem; }
+        .aside-card p { margin: 0; font-size: 0.76rem; line-height: 1.4; }
+
+        /* ── SHARED ── */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 0.75rem 0; }
+        .data-table th { background: var(--bg-alt); padding: 0.55rem 0.6rem; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border); }
+        .data-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .data-table tr:hover td { background: var(--bg-alt); }
+
+        .tag { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+        .tag.green { background: var(--success-light); color: var(--success); }
+        .tag.amber { background: var(--warning-light); color: var(--warning); }
+        .tag.red { background: var(--danger-light); color: var(--danger); }
+        .tag.blue { background: var(--primary-light); color: var(--primary); }
+        .tag.grey { background: var(--neutral-light); color: var(--neutral); }
+        .tag.purple { background: #eef2ff; color: #6366f1; }
+        .tag.teal { background: #ecfeff; color: #0891b2; }
+
+        .callout { border-radius: var(--radius); padding: 0.75rem 1rem; margin: 0.75rem 0; font-size: 0.82rem; }
+        .callout.info { background: var(--primary-light); border-left: 3px solid var(--primary); }
+        .callout.warn { background: var(--warning-light); border-left: 3px solid var(--warning); }
+        .callout.success { background: var(--success-light); border-left: 3px solid var(--success); }
+        .callout.danger { background: var(--danger-light); border-left: 3px solid var(--danger); }
+
+        .phase-badge {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+        }
+        .phase-badge .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+        /* Gate box */
+        .gate-box {
+            border: 2px solid var(--border); border-radius: var(--radius);
+            padding: 1rem; margin: 1rem 0; position: relative;
+        }
+        .gate-box h4 { font-size: 0.9rem; margin-bottom: 0.5rem; }
+        .gate-box .gate-label {
+            position: absolute; top: -0.6rem; left: 0.75rem;
+            background: white; padding: 0 0.4rem;
+            font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .gate-box ul { list-style: none; font-size: 0.82rem; }
+        .gate-box ul li { padding: 0.2rem 0 0.2rem 1.1rem; position: relative; }
+        .gate-box ul li::before { content: '☐'; position: absolute; left: 0; color: var(--neutral); }
+
+        /* RAID colours */
+        .raid-risk { border-left: 3px solid var(--danger); }
+        .raid-assumption { border-left: 3px solid var(--primary); }
+        .raid-issue { border-left: 3px solid var(--warning); }
+        .raid-dependency { border-left: 3px solid #6366f1; }
+
+        /* Timeline */
+        .timeline { position: relative; margin: 1rem 0; padding-left: 1.5rem; }
+        .timeline::before {
+            content: ''; position: absolute; left: 0.4rem; top: 0; bottom: 0;
+            width: 2px; background: var(--border);
+        }
+        .timeline-item { position: relative; margin-bottom: 1.25rem; }
+        .timeline-item::before {
+            content: ''; position: absolute; left: -1.15rem; top: 0.35rem;
+            width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--border); background: white;
+        }
+        .timeline-item.init::before { border-color: var(--phase-init); background: var(--phase-init-light); }
+        .timeline-item.blueprint::before { border-color: var(--phase-blueprint); background: var(--phase-blueprint-light); }
+        .timeline-item.impl::before { border-color: var(--phase-impl); background: var(--phase-impl-light); }
+        .timeline-item.support::before { border-color: var(--phase-support); background: var(--phase-support-light); }
+        .timeline-item.closure::before { border-color: var(--phase-closure); background: var(--phase-closure-light); }
+        .timeline-item h4 { font-size: 0.88rem; }
+        .timeline-item p { font-size: 0.78rem; margin: 0.15rem 0 0; }
+
+        @media print {
+            body { display: block; overflow: visible; }
+            .nav, .aside { display: none; }
+            .main { overflow: visible; }
+            .page { display: block !important; page-break-after: always; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══════ LEFT NAV ═══════ -->
+<nav class="nav">
+    <div class="brand">
+        <div class="brand-name">Kaizenia</div>
+        <div class="brand-sub">Vehicle Part Lookup</div>
+    </div>
+
+    <div class="nav-section">Overview</div>
+    <a onclick="go('overview')" class="active">Project Plan</a>
+    <a onclick="go('lifecycle')">Lifecycle & Gates</a>
+
+    <div class="nav-section">Phases</div>
+    <a onclick="go('phase-init')"><span class="dot" style="background:var(--phase-init)"></span> Initiation</a>
+    <a onclick="go('phase-blueprint')"><span class="dot" style="background:var(--phase-blueprint)"></span> Blueprint</a>
+    <a onclick="go('phase-impl')"><span class="dot" style="background:var(--phase-impl)"></span> Implementation</a>
+    <a onclick="go('phase-support')"><span class="dot" style="background:var(--phase-support)"></span> Support & Transition</a>
+    <a onclick="go('phase-closure')"><span class="dot" style="background:var(--phase-closure)"></span> Closure</a>
+
+    <div class="nav-section">Governance</div>
+    <a onclick="go('governance')">Governance Model</a>
+    <a onclick="go('raid')">RAID Log</a>
+
+    <div class="nav-section">Reference</div>
+    <a onclick="go('template-notes')">Template Notes</a>
+
+    <div class="nav-footer">
+        Project Plan v0.1<br>
+        2 April 2026
+    </div>
+</nav>
+
+<!-- ═══════ MAIN ═══════ -->
+<div class="main">
+
+    <!-- ─── OVERVIEW ─── -->
+    <div class="page active" id="overview">
+        <h1>Project Plan</h1>
+        <p class="page-sub">Vehicle Part Lookup Platform — phased delivery from initiation to closure.</p>
+
+        <table class="data-table">
+            <tr><th style="width:150px">Field</th><th>Detail</th></tr>
+            <tr><td><strong>Project</strong></td><td>Vehicle Part Lookup Platform</td></tr>
+            <tr><td><strong>Client</strong></td><td>Kaizenia Limited (internal product) — first customer: Envirobatt</td></tr>
+            <tr><td><strong>Sponsor</strong></td><td>Shane (Kaizenia)</td></tr>
+            <tr><td><strong>Project Lead</strong></td><td>Shane (Kaizenia) + Claude (AI technical partner)</td></tr>
+            <tr><td><strong>Start Date</strong></td><td>2 April 2026</td></tr>
+            <tr><td><strong>Target Launch</strong></td><td>No fixed deadline — quality over speed</td></tr>
+            <tr><td><strong>Version</strong></td><td>vMajor.Feature.Hotfix</td></tr>
+        </table>
+
+        <h2>Phase Summary</h2>
+        <table class="data-table">
+            <tr><th>Phase</th><th>Purpose</th><th>Key Output</th><th>Exit Gate</th></tr>
+            <tr>
+                <td><span class="phase-badge"><span class="dot" style="background:var(--phase-init)"></span> Initiation</span></td>
+                <td>Define the problem, align stakeholders, decide if project proceeds</td>
+                <td>Project brief, stakeholder answers, go/no-go</td>
+                <td>Gate 1: Proceed to Blueprint?</td>
+            </tr>
+            <tr>
+                <td><span class="phase-badge"><span class="dot" style="background:var(--phase-blueprint)"></span> Blueprint</span></td>
+                <td>Design the solution, choose technology, validate feasibility</td>
+                <td>Tech stack, architecture, mockups, MVP scope</td>
+                <td>Gate 2: Proceed to Build?</td>
+            </tr>
+            <tr>
+                <td><span class="phase-badge"><span class="dot" style="background:var(--phase-impl)"></span> Implementation</span></td>
+                <td>Build, test, and release the product in versioned increments</td>
+                <td>Working software v0.1.0 → v1.0.0</td>
+                <td>Gate 3: Ready for Live?</td>
+            </tr>
+            <tr>
+                <td><span class="phase-badge"><span class="dot" style="background:var(--phase-support)"></span> Support</span></td>
+                <td>Stabilise, monitor, fix post-launch issues, onboard users</td>
+                <td>Bug fixes, monitoring, user feedback</td>
+                <td>Gate 4: Stable enough to BAU?</td>
+            </tr>
+            <tr>
+                <td><span class="phase-badge"><span class="dot" style="background:var(--phase-closure)"></span> Closure</span></td>
+                <td>Formalise handover, capture lessons, archive project</td>
+                <td>Lessons learned, handover pack, project archive</td>
+                <td>Project closed</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- ─── LIFECYCLE ─── -->
+    <div class="page" id="lifecycle">
+        <h1>Lifecycle & Phase Gates</h1>
+        <p class="page-sub">How we move between phases — and when to skip one.</p>
+
+        <div class="timeline">
+            <div class="timeline-item init">
+                <h4>Initiation</h4>
+                <p>Problem definition, stakeholder alignment, feasibility check</p>
+            </div>
+            <div class="timeline-item" style="margin-left:1rem">
+                <h4 style="color:var(--phase-init)">▸ Gate 1: Proceed to Blueprint?</h4>
+                <p>Sponsor confirms project is worth designing. Can kill project here at zero build cost.</p>
+            </div>
+            <div class="timeline-item blueprint">
+                <h4>Blueprint</h4>
+                <p>Architecture, tech stack, mockups, API trials, MVP scope lock</p>
+            </div>
+            <div class="timeline-item" style="margin-left:1rem">
+                <h4 style="color:var(--phase-blueprint)">▸ Gate 2: Proceed to Build?</h4>
+                <p>Solution design approved, costs understood, MVP scope agreed. Last cheap exit point.</p>
+            </div>
+            <div class="timeline-item impl">
+                <h4>Implementation</h4>
+                <p>Build in versioned increments: foundation → core → polish → launch</p>
+            </div>
+            <div class="timeline-item" style="margin-left:1rem">
+                <h4 style="color:var(--phase-impl)">▸ Gate 3: Ready for Live?</h4>
+                <p>All Must requirements met, security/accessibility passed, stakeholder demo approved.</p>
+            </div>
+            <div class="timeline-item support">
+                <h4>Support & Transition</h4>
+                <p>Post-launch stabilisation, monitoring, bug fixes, user onboarding</p>
+            </div>
+            <div class="timeline-item" style="margin-left:1rem">
+                <h4 style="color:var(--phase-support)">▸ Gate 4: Stable to BAU?</h4>
+                <p>No critical bugs for 2 weeks, monitoring in place, support process documented.</p>
+            </div>
+            <div class="timeline-item closure">
+                <h4>Closure</h4>
+                <p>Lessons learned, handover, archive, retrospective</p>
+            </div>
+        </div>
+
+        <h2>When to Skip a Phase</h2>
+        <table class="data-table">
+            <tr><th>Phase</th><th>Skip When</th><th>This Project</th></tr>
+            <tr>
+                <td>Initiation</td>
+                <td>Never — always needed, even if lightweight. You need a problem statement and a go/no-go.</td>
+                <td><span class="tag green">Active</span> — in progress now</td>
+            </tr>
+            <tr>
+                <td>Blueprint</td>
+                <td>Tech is already decided, solution is a known pattern, team has built this before.</td>
+                <td><span class="tag green">Active</span> — critical for this project; novel stack, external API dependencies, embed architecture</td>
+            </tr>
+            <tr>
+                <td>Implementation</td>
+                <td>Never — if there's nothing to build, it's not a project.</td>
+                <td><span class="tag green">Active</span></td>
+            </tr>
+            <tr>
+                <td>Support</td>
+                <td>Internal tool with no live users, or product is being sunset immediately. Also skip if the product transitions straight to an ops team with established support processes.</td>
+                <td><span class="tag green">Active</span> — live product with Envirobatt as customer</td>
+            </tr>
+            <tr>
+                <td>Closure</td>
+                <td>Product is ongoing with no defined end (becomes BAU). In that case, close the <em>project</em> but the <em>product</em> lives on under BAU governance.</td>
+                <td><span class="tag amber">Likely adapt</span> — project closes after v1.0, product continues as BAU with feature releases</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- ─── PHASE: INITIATION ─── -->
+    <div class="page" id="phase-init">
+        <h1 style="color:var(--phase-init)">Phase 1: Initiation</h1>
+        <p class="page-sub">Define the problem, align stakeholders, confirm the project is worth pursuing.</p>
+
+        <h2>Deliverables</h2>
+        <table class="data-table">
+            <tr><th>Deliverable</th><th>Type</th><th>Status</th></tr>
+            <tr><td>Requirements & functional specification</td><td>Product</td><td><span class="tag green">Done</span> v0.2</td></tr>
+            <tr><td>Stakeholder questionnaire (Envirobatt)</td><td>Product</td><td><span class="tag amber">In progress</span></td></tr>
+            <tr><td>Project brief / charter</td><td>Governance</td><td><span class="tag green">Done</span> this doc</td></tr>
+            <tr><td>RAID log (initial)</td><td>Governance</td><td><span class="tag green">Done</span> see RAID page</td></tr>
+            <tr><td>Delivery model decision</td><td>Product</td><td><span class="tag green">Done</span> 3-tier</td></tr>
+            <tr><td>Stakeholder register</td><td>Governance</td><td><span class="tag blue">Simple</span> Shane + Envirobatt</td></tr>
+        </table>
+
+        <div class="gate-box" style="border-color: var(--phase-init)">
+            <span class="gate-label" style="color:var(--phase-init)">GATE 1 — Proceed to Blueprint?</span>
+            <h4>Entry Criteria</h4>
+            <ul>
+                <li>Requirements document reviewed and baselined</li>
+                <li>Envirobatt stakeholder questions answered</li>
+                <li>Delivery model agreed (standalone page + embed)</li>
+                <li>Sponsor confirms project is worth designing</li>
+                <li>Initial RAID log populated</li>
+            </ul>
+        </div>
+
+        <div class="callout info">
+            <strong>This project:</strong> Initiation is mostly complete. Outstanding item is the Envirobatt stakeholder questionnaire. Once answered, Gate 1 can be passed.
+        </div>
+    </div>
+
+    <!-- ─── PHASE: BLUEPRINT ─── -->
+    <div class="page" id="phase-blueprint">
+        <h1 style="color:var(--phase-blueprint)">Phase 2: Blueprint</h1>
+        <p class="page-sub">Design the solution, validate feasibility, lock the MVP scope.</p>
+
+        <h2>Deliverables</h2>
+        <table class="data-table">
+            <tr><th>Deliverable</th><th>Type</th><th>Status</th></tr>
+            <tr><td>Tech stack recommendation</td><td>Product</td><td><span class="tag green">Done</span> interactive HTML</td></tr>
+            <tr><td>System architecture document</td><td>Product</td><td><span class="tag green">Done</span> in tech stack doc</td></tr>
+            <tr><td>VRM API evaluation (trial with real registrations)</td><td>Product</td><td><span class="tag amber">Pending</span></td></tr>
+            <tr><td>Battery/parts data source confirmation</td><td>Product</td><td><span class="tag amber">Blocked</span> on Envirobatt</td></tr>
+            <tr><td>Interactive UI mockup</td><td>Product</td><td><span class="tag amber">Pending</span></td></tr>
+            <tr><td>MVP scope definition (Must vs deferred)</td><td>Product</td><td><span class="tag amber">Pending</span></td></tr>
+            <tr><td>Delivery tier spike (standalone, iFrame, JS on sample sites)</td><td>Product</td><td><span class="tag amber">Pending</span></td></tr>
+            <tr><td>Cost estimate (hosting + API + licensing)</td><td>Governance</td><td><span class="tag green">Draft</span> in tech stack doc</td></tr>
+            <tr><td>Updated RAID log</td><td>Governance</td><td><span class="tag blue">Ongoing</span></td></tr>
+            <tr><td>Project plan (phased backlog)</td><td>Governance</td><td><span class="tag green">Done</span> this doc + lifecycle plan</td></tr>
+        </table>
+
+        <div class="gate-box" style="border-color: var(--phase-blueprint)">
+            <span class="gate-label" style="color:var(--phase-blueprint)">GATE 2 — Proceed to Build?</span>
+            <h4>Entry Criteria</h4>
+            <ul>
+                <li>Tech stack approved by sponsor</li>
+                <li>VRM API provider selected and trial validated</li>
+                <li>Battery data source confirmed (TecDoc or static feed)</li>
+                <li>UI mockup approved by sponsor and Envirobatt</li>
+                <li>MVP scope locked — clear line between v1 and deferred</li>
+                <li>Running cost estimate accepted</li>
+                <li>RAID log reviewed — no red risks without mitigation</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ─── PHASE: IMPLEMENTATION ─── -->
+    <div class="page" id="phase-impl">
+        <h1 style="color:var(--phase-impl)">Phase 3: Implementation</h1>
+        <p class="page-sub">Build, test, and release in versioned increments towards v1.0.0.</p>
+
+        <h2>Deliverables</h2>
+        <table class="data-table">
+            <tr><th>Deliverable</th><th>Type</th><th>Version</th></tr>
+            <tr><td>Project scaffold, CI/CD, dev environment</td><td>Product</td><td>v0.1.0</td></tr>
+            <tr><td>Registration input & vehicle identification</td><td>Product</td><td>v0.2.0</td></tr>
+            <tr><td>Battery results with Good/Better/Best tiering</td><td>Product</td><td>v0.3.0</td></tr>
+            <tr><td>Fallback flows (make/model/year, VIN, errors)</td><td>Product</td><td>v0.4.0</td></tr>
+            <tr><td>Three-tier delivery + theming + branding</td><td>Product</td><td>v0.5.0</td></tr>
+            <tr><td>Accessibility & security hardening</td><td>Product</td><td>v0.6.0</td></tr>
+            <tr><td>Pricing / stock integration (if in MVP)</td><td>Product</td><td>v0.7.0</td></tr>
+            <tr><td>Pre-launch testing on Envirobatt's site</td><td>Product</td><td>v0.8.0–v0.9.0</td></tr>
+            <tr><td>Stockist onboarding guide</td><td>Governance</td><td>v0.9.0</td></tr>
+            <tr><td>Test reports (unit, E2E, accessibility, security)</td><td>Governance</td><td>Per release</td></tr>
+            <tr><td>Release notes per version</td><td>Governance</td><td>Per release</td></tr>
+            <tr><td>Updated RAID log</td><td>Governance</td><td>Ongoing</td></tr>
+        </table>
+
+        <div class="gate-box" style="border-color: var(--phase-impl)">
+            <span class="gate-label" style="color:var(--phase-impl)">GATE 3 — Ready for Live?</span>
+            <h4>Entry Criteria</h4>
+            <ul>
+                <li>All "Must" requirements implemented and tested</li>
+                <li>WCAG 2.1 AA audit passed</li>
+                <li>Security review completed — no client-side API key exposure, HTTPS only</li>
+                <li>Performance targets met (API &lt;1.5s, widget load &lt;2s, bundle &lt;100KB)</li>
+                <li>Stakeholder demo completed with Envirobatt — sign-off received</li>
+                <li>Envirobatt standalone page configured with branding</li>
+                <li>Production hosting and deployment pipeline operational</li>
+                <li>Onboarding guide delivered</li>
+                <li>RAID log reviewed — no open red risks or blocking issues</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ─── PHASE: SUPPORT ─── -->
+    <div class="page" id="phase-support">
+        <h1 style="color:var(--phase-support)">Phase 4: Support & Transition</h1>
+        <p class="page-sub">Post-launch stabilisation, monitoring, and user feedback. Typically 2–4 weeks.</p>
+
+        <h2>Deliverables</h2>
+        <table class="data-table">
+            <tr><th>Deliverable</th><th>Type</th><th>Notes</th></tr>
+            <tr><td>v1.0.0 release — Envirobatt goes live</td><td>Product</td><td>Standalone page + embed (if requested)</td></tr>
+            <tr><td>Post-launch monitoring dashboard</td><td>Product</td><td>Uptime, API response times, error rates</td></tr>
+            <tr><td>Bug fix releases (v1.0.x hotfixes)</td><td>Product</td><td>As needed during stabilisation</td></tr>
+            <tr><td>User feedback log</td><td>Governance</td><td>Capture Envirobatt feedback for future iterations</td></tr>
+            <tr><td>Incident response process</td><td>Governance</td><td>Who to contact, escalation path, SLA expectations</td></tr>
+            <tr><td>Support handover document</td><td>Governance</td><td>How to manage, deploy, and troubleshoot</td></tr>
+            <tr><td>Updated RAID log (close resolved items)</td><td>Governance</td><td>Final state before closure</td></tr>
+        </table>
+
+        <div class="gate-box" style="border-color: var(--phase-support)">
+            <span class="gate-label" style="color:var(--phase-support)">GATE 4 — Stable to BAU?</span>
+            <h4>Entry Criteria</h4>
+            <ul>
+                <li>No critical or high-severity bugs for 14 consecutive days</li>
+                <li>Monitoring and alerting in place and tested</li>
+                <li>Envirobatt confirms they are happy with the product</li>
+                <li>Support/maintenance process documented</li>
+                <li>Feedback log captured for future feature planning</li>
+            </ul>
+        </div>
+
+        <div class="callout warn">
+            <strong>Skip criteria:</strong> This phase can be compressed or skipped if the product is internal-only with no live customers. For this project it is essential — Envirobatt is a paying/live customer.
+        </div>
+    </div>
+
+    <!-- ─── PHASE: CLOSURE ─── -->
+    <div class="page" id="phase-closure">
+        <h1 style="color:var(--phase-closure)">Phase 5: Closure</h1>
+        <p class="page-sub">Close the project, not the product. v1.0 project ends; ongoing work becomes BAU.</p>
+
+        <h2>Deliverables</h2>
+        <table class="data-table">
+            <tr><th>Deliverable</th><th>Type</th><th>Notes</th></tr>
+            <tr><td>Lessons learned retrospective</td><td>Governance</td><td>What went well, what to improve, surprises</td></tr>
+            <tr><td>Final RAID log (all items closed or transferred)</td><td>Governance</td><td>Open items transferred to BAU backlog</td></tr>
+            <tr><td>Project archive</td><td>Governance</td><td>All docs, decisions, and artefacts indexed</td></tr>
+            <tr><td>BAU handover pack</td><td>Governance</td><td>Ongoing maintenance responsibilities, deployment process, support contacts</td></tr>
+            <tr><td>Future feature backlog</td><td>Product</td><td>v1.x and v2.x items from lifecycle plan, prioritised</td></tr>
+            <tr><td>Financial summary</td><td>Governance</td><td>Actual vs estimated costs (APIs, hosting, licences)</td></tr>
+        </table>
+
+        <div class="callout info">
+            <strong>This project:</strong> After v1.0.0 launches and stabilises, the <em>project</em> closes. Future work (analytics, motorcycles, wiper blades, second stockist) is managed as BAU product development or as separate mini-projects, each with their own lightweight lifecycle.
+        </div>
+    </div>
+
+    <!-- ─── GOVERNANCE ─── -->
+    <div class="page" id="governance">
+        <h1>Governance Model</h1>
+        <p class="page-sub">Lightweight governance suited to a sole developer + AI partner working model.</p>
+
+        <h2>Roles</h2>
+        <table class="data-table">
+            <tr><th>Role</th><th>Person</th><th>Responsibility</th></tr>
+            <tr><td>Sponsor / Product Owner</td><td>Shane</td><td>Final decisions, budget, stakeholder relationships, PR approvals</td></tr>
+            <tr><td>Technical Lead</td><td>Claude (AI)</td><td>Architecture, code, technical recommendations, documentation</td></tr>
+            <tr><td>Customer Stakeholder</td><td>Envirobatt (TBC contact)</td><td>Requirements validation, UAT, feedback</td></tr>
+        </table>
+
+        <h2>Ceremonies</h2>
+        <table class="data-table">
+            <tr><th>Ceremony</th><th>Frequency</th><th>Purpose</th></tr>
+            <tr><td>Version review</td><td>Per release (v0.x.0)</td><td>Demo completed work, review RAID, confirm next priorities</td></tr>
+            <tr><td>Gate review</td><td>Per phase transition</td><td>Checklist review against gate criteria, go/no-go decision</td></tr>
+            <tr><td>Stakeholder demo</td><td>Key milestones</td><td>Show Envirobatt progress, gather feedback</td></tr>
+            <tr><td>Retrospective</td><td>End of project (closure phase)</td><td>Lessons learned for future projects</td></tr>
+        </table>
+
+        <h2>Artefact Register</h2>
+        <table class="data-table">
+            <tr><th>Artefact</th><th>Location</th><th>Owner</th></tr>
+            <tr><td>Requirements spec</td><td><code>docs/requirements.md</code></td><td>Shane</td></tr>
+            <tr><td>Tech stack recommendation</td><td><code>docs/tech-stack-recommendation.html</code></td><td>Claude</td></tr>
+            <tr><td>Project plan</td><td><code>docs/project-plan.html</code></td><td>Shane</td></tr>
+            <tr><td>Lifecycle backlog</td><td><code>.claude/plans/</code></td><td>Claude</td></tr>
+            <tr><td>RAID log</td><td><code>docs/project-plan.html</code> (RAID page)</td><td>Shane</td></tr>
+            <tr><td>Release notes</td><td>GitHub releases</td><td>Claude</td></tr>
+            <tr><td>Source code</td><td>GitHub repo</td><td>Shane</td></tr>
+        </table>
+    </div>
+
+    <!-- ─── RAID ─── -->
+    <div class="page" id="raid">
+        <h1>RAID Log</h1>
+        <p class="page-sub">Risks, Assumptions, Issues, and Dependencies — maintained throughout the project lifecycle.</p>
+
+        <h2>Risks</h2>
+        <table class="data-table">
+            <tr><th style="width:40px">ID</th><th>Risk</th><th>Likelihood</th><th>Impact</th><th>Mitigation</th><th>Owner</th></tr>
+            <tr class="raid-risk">
+                <td>R1</td>
+                <td>TecDoc licensing cost is prohibitively expensive for MVP</td>
+                <td><span class="tag amber">Medium</span></td>
+                <td><span class="tag red">High</span></td>
+                <td>Fallback to static battery CSV curated from Envirobatt's product range. Upgrade to TecDoc in v1.x</td>
+                <td>Shane</td>
+            </tr>
+            <tr class="raid-risk">
+                <td>R2</td>
+                <td>VRM API provider returns insufficient trim-level data, causing wrong battery recommendations</td>
+                <td><span class="tag amber">Medium</span></td>
+                <td><span class="tag red">High</span></td>
+                <td>Run API trial with 20+ real registrations before committing. Architecture allows provider swap via proxy</td>
+                <td>Claude</td>
+            </tr>
+            <tr class="raid-risk">
+                <td>R3</td>
+                <td>Widget bundle exceeds 100KB as features are added, degrading load performance</td>
+                <td><span class="tag green">Low</span></td>
+                <td><span class="tag amber">Medium</span></td>
+                <td>Svelte's compile-step keeps baseline tiny. Bundle size audit at each release. Code-split product modules if needed</td>
+                <td>Claude</td>
+            </tr>
+            <tr class="raid-risk">
+                <td>R4</td>
+                <td>Envirobatt disengages or delays feedback, stalling Gate 2 and Gate 3</td>
+                <td><span class="tag amber">Medium</span></td>
+                <td><span class="tag amber">Medium</span></td>
+                <td>Build with sensible defaults and a demo stockist config. Envirobatt-specific customisation can be applied later without blocking core development</td>
+                <td>Shane</td>
+            </tr>
+            <tr class="raid-risk">
+                <td>R5</td>
+                <td>VRM API costs scale faster than expected if caching is less effective than modelled</td>
+                <td><span class="tag green">Low</span></td>
+                <td><span class="tag amber">Medium</span></td>
+                <td>Aggressive KV caching (30-day TTL). Monitor cache hit rate from day one. Set per-stockist rate limits</td>
+                <td>Claude</td>
+            </tr>
+            <tr class="raid-risk">
+                <td>R6</td>
+                <td>Shadow DOM Web Component (Tier 3) has compatibility issues on older browsers or specific CMS platforms</td>
+                <td><span class="tag green">Low</span></td>
+                <td><span class="tag green">Low</span></td>
+                <td>Tier 2 (iFrame) is the safe fallback. Tier 3 is an upgrade, not a requirement. Cross-platform testing in Phase 4</td>
+                <td>Claude</td>
+            </tr>
+        </table>
+
+        <h2>Assumptions</h2>
+        <table class="data-table">
+            <tr><th style="width:40px">ID</th><th>Assumption</th><th>Validated?</th><th>Impact if Wrong</th></tr>
+            <tr class="raid-assumption">
+                <td>A1</td>
+                <td>Envirobatt will provide product data (battery range, specs, pricing) in a usable format</td>
+                <td><span class="tag amber">No</span></td>
+                <td>May need to build or source the battery catalogue ourselves</td>
+            </tr>
+            <tr class="raid-assumption">
+                <td>A2</td>
+                <td>UK Vehicle Data API returns sufficient detail (make, model, trim, engine) for accurate battery mapping</td>
+                <td><span class="tag amber">No</span></td>
+                <td>Would need to switch to Cazana or supplement with a second provider</td>
+            </tr>
+            <tr class="raid-assumption">
+                <td>A3</td>
+                <td>Envirobatt has a website capable of embedding an iFrame or script tag</td>
+                <td><span class="tag amber">No</span></td>
+                <td>No impact — Tier 1 (standalone page) requires zero website capability</td>
+            </tr>
+            <tr class="raid-assumption">
+                <td>A4</td>
+                <td>Cloudflare free tier is sufficient for MVP traffic volumes</td>
+                <td><span class="tag green">High confidence</span></td>
+                <td>Low — paid tier is £5/month, negligible cost</td>
+            </tr>
+            <tr class="raid-assumption">
+                <td>A5</td>
+                <td>Single developer (Shane + Claude) can deliver v1.0 without additional resource</td>
+                <td><span class="tag green">High confidence</span></td>
+                <td>May need to reduce MVP scope or extend timeline</td>
+            </tr>
+            <tr class="raid-assumption">
+                <td>A6</td>
+                <td>Battery-to-vehicle mapping data exists in a structured, queryable form (via TecDoc or equivalent)</td>
+                <td><span class="tag amber">No</span></td>
+                <td>Would require manual curation — significant effort for one developer</td>
+            </tr>
+        </table>
+
+        <h2>Issues</h2>
+        <table class="data-table">
+            <tr><th style="width:40px">ID</th><th>Issue</th><th>Severity</th><th>Action</th><th>Owner</th></tr>
+            <tr class="raid-issue">
+                <td>I1</td>
+                <td>Envirobatt stakeholder questions unanswered — blocks data source decision and MVP scope</td>
+                <td><span class="tag amber">Medium</span></td>
+                <td>Shane to schedule conversation with Envirobatt contact</td>
+                <td>Shane</td>
+            </tr>
+            <tr class="raid-issue">
+                <td>I2</td>
+                <td>TecDoc pricing unknown — cannot finalise cost estimate</td>
+                <td><span class="tag amber">Medium</span></td>
+                <td>Request quote from TecAlliance. Parallel path: prepare static feed fallback</td>
+                <td>Shane</td>
+            </tr>
+        </table>
+
+        <h2>Dependencies</h2>
+        <table class="data-table">
+            <tr><th style="width:40px">ID</th><th>Dependency</th><th>Type</th><th>Status</th><th>Impact if Delayed</th></tr>
+            <tr class="raid-dependency">
+                <td>D1</td>
+                <td>Envirobatt stakeholder answers</td>
+                <td>External</td>
+                <td><span class="tag amber">Waiting</span></td>
+                <td>Blocks Gate 2 (data source, MVP scope, branding)</td>
+            </tr>
+            <tr class="raid-dependency">
+                <td>D2</td>
+                <td>VRM API provider trial account</td>
+                <td>External</td>
+                <td><span class="tag amber">Not started</span></td>
+                <td>Blocks Gate 2 (provider selection)</td>
+            </tr>
+            <tr class="raid-dependency">
+                <td>D3</td>
+                <td>TecDoc / TecAlliance licence or quote</td>
+                <td>External</td>
+                <td><span class="tag amber">Not started</span></td>
+                <td>Blocks data source decision. Mitigated by static feed fallback</td>
+            </tr>
+            <tr class="raid-dependency">
+                <td>D4</td>
+                <td>Envirobatt product data (battery range, specs, pricing)</td>
+                <td>External</td>
+                <td><span class="tag amber">Not started</span></td>
+                <td>Blocks battery results implementation (Phase 3, v0.3.0)</td>
+            </tr>
+            <tr class="raid-dependency">
+                <td>D5</td>
+                <td>Envirobatt website access (for embed testing)</td>
+                <td>External</td>
+                <td><span class="tag grey">Future</span></td>
+                <td>Blocks pre-launch testing. Mitigated by testing on sample sites first</td>
+            </tr>
+            <tr class="raid-dependency">
+                <td>D6</td>
+                <td>Cloudflare account setup and domain configuration</td>
+                <td>Internal</td>
+                <td><span class="tag grey">Future</span></td>
+                <td>Blocks production deployment. Quick to set up when needed</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- ─── TEMPLATE NOTES ─── -->
+    <div class="page" id="template-notes">
+        <h1>Template Notes</h1>
+        <p class="page-sub">How to reuse this project plan structure for other projects.</p>
+
+        <h2>What's Template vs Instance</h2>
+        <table class="data-table">
+            <tr><th>Element</th><th>Template (reusable)</th><th>Instance (project-specific)</th></tr>
+            <tr><td>Phase names</td><td>Initiation → Blueprint → Implementation → Support → Closure</td><td>Phase content and deliverables</td></tr>
+            <tr><td>Gate mechanism</td><td>Checklist-based entry criteria per gate</td><td>Specific checklist items</td></tr>
+            <tr><td>Deliverable types</td><td>"Product" vs "Governance" classification</td><td>Specific deliverable names</td></tr>
+            <tr><td>RAID structure</td><td>R/A/I/D categories with severity/likelihood</td><td>Specific entries</td></tr>
+            <tr><td>Governance model</td><td>Roles, ceremonies, artefact register format</td><td>Specific people and frequencies</td></tr>
+            <tr><td>Skip criteria</td><td>When each phase can be omitted</td><td>Decision per project</td></tr>
+            <tr><td>HTML layout</td><td>Left nav / centre / right panel structure</td><td>Branding and content</td></tr>
+        </table>
+
+        <h2>Adapting for Other Project Types</h2>
+
+        <h3>Consulting / Advisory Engagement</h3>
+        <p>Strip Implementation down to deliverable production (reports, workshops, recommendations). Support becomes "embed recommendations with client." Closure includes client capability assessment.</p>
+
+        <h3>Infrastructure / Migration</h3>
+        <p>Blueprint is heavy (current state assessment, target architecture, migration plan). Implementation is phased cutover with rollback plans. Support is extended hypercare with parallel running.</p>
+
+        <h3>Quick Internal Tool</h3>
+        <p>Compress Initiation + Blueprint into one "Discovery" phase. Implementation is one sprint. Skip Support if no external users. Lightweight closure (just a retro).</p>
+
+        <h3>Client-Commissioned Build</h3>
+        <p>Add formal sign-off documents at each gate. Blueprint includes SOW/contract alignment. Closure includes formal acceptance testing and contractual handover.</p>
+
+        <div class="callout info">
+            <strong>To create a new instance:</strong> Duplicate this HTML file, update the brand/project details, clear the instance-specific deliverables and RAID entries, and populate with the new project's context. The structure, gates, and governance model carry over.
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══════ RIGHT PANEL ═══════ -->
+<div class="aside" id="aside"></div>
+
+<script>
+const asideContent = {
+    'overview': `
+        <div class="aside-section">
+            <div class="aside-title">Document Info</div>
+            <div class="aside-card">
+                <strong>Version</strong>
+                <p>v0.1 — initial project plan</p>
+            </div>
+            <div class="aside-card">
+                <strong>Status</strong>
+                <p>Currently in Initiation phase, approaching Gate 1.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Key Dates</div>
+            <div class="aside-card"><p><strong>Project start:</strong> 2 April 2026</p></div>
+            <div class="aside-card"><p><strong>Gate 1 target:</strong> When Envirobatt answers received</p></div>
+            <div class="aside-card"><p><strong>v1.0.0 target:</strong> No fixed date</p></div>
+        </div>
+    `,
+    'lifecycle': `
+        <div class="aside-section">
+            <div class="aside-title">Gate Mechanism</div>
+            <div class="aside-card">
+                <strong>How gates work</strong>
+                <p>Each gate has a checklist of entry criteria. All items must be satisfied (or explicitly waived with justification) before proceeding. The sponsor (Shane) makes the go/no-go call.</p>
+            </div>
+            <div class="aside-card">
+                <strong>Failing a gate</strong>
+                <p>If criteria aren't met: identify what's blocking, add to RAID log, set actions. Re-assess at next review. Gates are checkpoints, not bureaucracy.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Phase Skipping</div>
+            <div class="aside-card">
+                <p>Skipping a phase is a conscious decision, not an oversight. Document <em>why</em> it was skipped in the project archive so future projects can reference the reasoning.</p>
+            </div>
+        </div>
+    `,
+    'phase-init': `
+        <div class="aside-section">
+            <div class="aside-title">Current Status</div>
+            <div class="aside-card" style="border-left:3px solid var(--phase-init)">
+                <strong>Mostly complete</strong>
+                <p>Requirements baselined (v0.2), delivery model agreed (3-tier), RAID log populated. Blocked on Envirobatt stakeholder answers.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Governance Deliverables</div>
+            <div class="aside-card"><p><strong>Project brief</strong> — defines what and why</p></div>
+            <div class="aside-card"><p><strong>RAID log</strong> — initial risks and dependencies</p></div>
+            <div class="aside-card"><p><strong>Stakeholder register</strong> — who's involved and their role</p></div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Template Note</div>
+            <div class="aside-card">
+                <p>Initiation should never be skipped. Even a one-page brief forces you to articulate the problem before solving it.</p>
+            </div>
+        </div>
+    `,
+    'phase-blueprint': `
+        <div class="aside-section">
+            <div class="aside-title">Current Status</div>
+            <div class="aside-card" style="border-left:3px solid var(--phase-blueprint)">
+                <strong>Partially complete</strong>
+                <p>Tech stack and architecture done. VRM trial, UI mockup, and MVP scope still pending. Data source blocked on Envirobatt.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Why Blueprint Matters Here</div>
+            <div class="aside-card">
+                <p>Novel tech stack (Svelte + Cloudflare Workers), external API dependencies, embeddable architecture, and a customer relationship all make this phase critical. Skipping it would mean building blind.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Template Note</div>
+            <div class="aside-card">
+                <p>Blueprint is the last cheap exit. After Gate 2, you're committing build effort. The cost of getting Blueprint right is always lower than reworking in Implementation.</p>
+            </div>
+        </div>
+    `,
+    'phase-impl': `
+        <div class="aside-section">
+            <div class="aside-title">Versioning Strategy</div>
+            <div class="aside-card">
+                <strong>Incremental releases</strong>
+                <p>Each v0.x.0 is a demoable increment. Shane reviews and approves each version before proceeding. This isn't waterfall — it's controlled iteration.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Governance in Implementation</div>
+            <div class="aside-card"><p><strong>Feature branches + PR review</strong> — every change</p></div>
+            <div class="aside-card"><p><strong>Release notes</strong> — per v0.x.0 tag</p></div>
+            <div class="aside-card"><p><strong>Test reports</strong> — unit + E2E + a11y + security</p></div>
+            <div class="aside-card"><p><strong>RAID updates</strong> — ongoing, reviewed per release</p></div>
+        </div>
+    `,
+    'phase-support': `
+        <div class="aside-section">
+            <div class="aside-title">Duration</div>
+            <div class="aside-card">
+                <strong>Typically 2–4 weeks</strong>
+                <p>Enough time for real-world edge cases to surface. Shorter if launch is smooth; longer if Envirobatt reports issues.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">What This Covers</div>
+            <div class="aside-card"><p>Bug fixes (v1.0.x hotfixes)</p></div>
+            <div class="aside-card"><p>Performance monitoring</p></div>
+            <div class="aside-card"><p>User feedback capture</p></div>
+            <div class="aside-card"><p>Support process documentation</p></div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Template Note</div>
+            <div class="aside-card">
+                <p>Skip Support only if there are no live users. Otherwise, this phase catches the things testing missed and builds trust with the customer.</p>
+            </div>
+        </div>
+    `,
+    'phase-closure': `
+        <div class="aside-section">
+            <div class="aside-title">Project vs Product</div>
+            <div class="aside-card">
+                <strong>Close the project, not the product</strong>
+                <p>The v1.0 delivery project ends. The product lives on under BAU governance. Future features (v1.x, v2.x) can be managed as mini-projects or a continuous backlog.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Reusable Output</div>
+            <div class="aside-card">
+                <p>The lessons learned retrospective feeds into the template library — improving how future Kaizenia projects are run.</p>
+            </div>
+        </div>
+    `,
+    'governance': `
+        <div class="aside-section">
+            <div class="aside-title">Why Lightweight</div>
+            <div class="aside-card">
+                <p>Solo developer + AI. No need for steering committees, change advisory boards, or weekly status reports. Governance should protect the project, not slow it down.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Scaling Up</div>
+            <div class="aside-card">
+                <p>If the team grows, add: sprint planning, code review rotation, weekly standup notes. The phase/gate structure stays the same — just more people in the ceremonies.</p>
+            </div>
+        </div>
+    `,
+    'raid': `
+        <div class="aside-section">
+            <div class="aside-title">RAID Guide</div>
+            <div class="aside-card" style="border-left:3px solid var(--danger)">
+                <strong>Risk</strong>
+                <p>Something that <em>might</em> happen. Has likelihood + impact. Needs a mitigation plan.</p>
+            </div>
+            <div class="aside-card" style="border-left:3px solid var(--primary)">
+                <strong>Assumption</strong>
+                <p>Something believed to be true but not proven. Needs validation. Track "impact if wrong."</p>
+            </div>
+            <div class="aside-card" style="border-left:3px solid var(--warning)">
+                <strong>Issue</strong>
+                <p>Something that <em>has</em> happened and needs resolution now. Has severity + action.</p>
+            </div>
+            <div class="aside-card" style="border-left:3px solid #6366f1">
+                <strong>Dependency</strong>
+                <p>Something outside your control that must happen for you to proceed. Track status + impact if delayed.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Maintenance</div>
+            <div class="aside-card">
+                <p>Review RAID at every version release and every gate. Close resolved items. Add new ones as they emerge. A stale RAID log is worse than no RAID log.</p>
+            </div>
+        </div>
+    `,
+    'template-notes': `
+        <div class="aside-section">
+            <div class="aside-title">Template Library</div>
+            <div class="aside-card">
+                <strong>This is template #1</strong>
+                <p>Software product delivery. Future templates will cover: consulting, infrastructure, internal tools, client builds.</p>
+            </div>
+        </div>
+        <div class="aside-section">
+            <div class="aside-title">Reuse Instructions</div>
+            <div class="aside-card">
+                <p>1. Duplicate this HTML file</p>
+            </div>
+            <div class="aside-card">
+                <p>2. Update brand + project details</p>
+            </div>
+            <div class="aside-card">
+                <p>3. Clear instance-specific deliverables and RAID entries</p>
+            </div>
+            <div class="aside-card">
+                <p>4. Populate with new project context</p>
+            </div>
+            <div class="aside-card">
+                <p>5. Evaluate each phase — skip with documented justification</p>
+            </div>
+        </div>
+    `
+};
+
+function go(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
+    document.querySelectorAll('.nav a').forEach(a => {
+        if (a.getAttribute('onclick') === "go('" + pageId + "')") a.classList.add('active');
+    });
+    document.getElementById('aside').innerHTML = asideContent[pageId] || '';
+    document.querySelector('.main').scrollTop = 0;
+}
+
+go('overview');
+</script>
+
+</body>
+</html>
