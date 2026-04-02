@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Part Lookup — Tech Stack Recommendation</title>
+    <style>
+        :root {
+            --primary: #1a56db;
+            --primary-light: #e8effd;
+            --success: #16a34a;
+            --success-light: #dcfce7;
+            --warning: #d97706;
+            --warning-light: #fef3c7;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --neutral: #64748b;
+            --neutral-light: #f1f5f9;
+            --bg: #ffffff;
+            --bg-alt: #f8fafc;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 8px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: var(--text);
+            background: var(--bg-alt);
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+            padding: 3rem 2rem;
+            text-align: center;
+        }
+        .header h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+        .header .subtitle { color: #94a3b8; font-size: 1.1rem; }
+        .header .meta { margin-top: 1rem; font-size: 0.85rem; color: #94a3b8; }
+        .header .badge {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Navigation */
+        .nav {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+        .nav-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            gap: 0;
+            overflow-x: auto;
+        }
+        .nav a {
+            display: block;
+            padding: 0.85rem 1.25rem;
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 500;
+            white-space: nowrap;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .nav a:hover, .nav a.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Content */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        section {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        h2 .icon { font-size: 1.2rem; }
+        h3 { font-size: 1.1rem; margin: 1.5rem 0 0.75rem; color: var(--text); }
+        p { margin-bottom: 1rem; color: var(--text-muted); }
+
+        /* Architecture Diagram */
+        .architecture {
+            background: var(--bg-alt);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            margin: 1.5rem 0;
+            overflow-x: auto;
+        }
+        .arch-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        .arch-box {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            padding: 0.75rem 1.25rem;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 500;
+            min-width: 140px;
+            transition: all 0.2s;
+            cursor: default;
+        }
+        .arch-box:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+        .arch-box.highlight {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+        .arch-box.green {
+            border-color: var(--success);
+            background: var(--success-light);
+        }
+        .arch-box.amber {
+            border-color: var(--warning);
+            background: var(--warning-light);
+        }
+        .arch-arrow {
+            color: var(--neutral);
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        .arch-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+        .arch-divider {
+            width: 100%;
+            border-top: 2px dashed var(--border);
+            margin: 1rem 0;
+            position: relative;
+        }
+        .arch-divider-label {
+            position: absolute;
+            top: -0.6rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-alt);
+            padding: 0 0.75rem;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Comparison Cards */
+        .comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.25rem;
+            margin: 1.5rem 0;
+        }
+        .card {
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            position: relative;
+            transition: all 0.2s;
+        }
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+        .card.recommended {
+            border-color: var(--primary);
+        }
+        .card.recommended::before {
+            content: '★ RECOMMENDED';
+            position: absolute;
+            top: -0.7rem;
+            left: 1rem;
+            background: var(--primary);
+            color: white;
+            padding: 0.15rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+        .card h4 {
+            font-size: 1.05rem;
+            margin-bottom: 0.25rem;
+        }
+        .card .card-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+        .card ul {
+            list-style: none;
+            margin-bottom: 1rem;
+        }
+        .card ul li {
+            font-size: 0.85rem;
+            padding: 0.25rem 0;
+            padding-left: 1.25rem;
+            position: relative;
+        }
+        .card ul li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: var(--success);
+            font-weight: bold;
+        }
+        .card ul li.con::before {
+            content: '✗';
+            color: var(--danger);
+        }
+        .card ul li.neutral::before {
+            content: '—';
+            color: var(--neutral);
+        }
+
+        /* Score bars */
+        .score-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.3rem 0;
+            font-size: 0.8rem;
+        }
+        .score-label { width: 100px; color: var(--text-muted); }
+        .score-bar {
+            flex: 1;
+            height: 6px;
+            background: var(--neutral-light);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .score-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.6s ease;
+        }
+        .score-fill.high { background: var(--success); }
+        .score-fill.mid { background: var(--warning); }
+        .score-fill.low { background: var(--danger); }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin: 1rem 0;
+        }
+        .data-table th {
+            background: var(--bg-alt);
+            padding: 0.75rem;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid var(--border);
+        }
+        .data-table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .data-table tr:hover td {
+            background: var(--bg-alt);
+        }
+
+        /* Tags */
+        .tag {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .tag.green { background: var(--success-light); color: var(--success); }
+        .tag.amber { background: var(--warning-light); color: var(--warning); }
+        .tag.red { background: var(--danger-light); color: var(--danger); }
+        .tag.blue { background: var(--primary-light); color: var(--primary); }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+        .tab-btn {
+            padding: 0.6rem 1.25rem;
+            border: none;
+            background: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { color: var(--text); }
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Collapsible */
+        .collapsible {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin: 0.75rem 0;
+        }
+        .collapsible-header {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-alt);
+            border-radius: var(--radius);
+        }
+        .collapsible-header:hover { background: var(--neutral-light); }
+        .collapsible-header .arrow { transition: transform 0.2s; }
+        .collapsible.open .collapsible-header .arrow { transform: rotate(90deg); }
+        .collapsible-body {
+            display: none;
+            padding: 1rem;
+            border-top: 1px solid var(--border);
+        }
+        .collapsible.open .collapsible-body { display: block; }
+
+        /* Decision box */
+        .decision {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            padding: 1rem 1.25rem;
+            margin: 1.25rem 0;
+        }
+        .decision strong { color: var(--primary); }
+
+        /* Info callout */
+        .callout {
+            border-radius: var(--radius);
+            padding: 1rem 1.25rem;
+            margin: 1rem 0;
+            font-size: 0.85rem;
+        }
+        .callout.info { background: var(--primary-light); border-left: 4px solid var(--primary); }
+        .callout.warn { background: var(--warning-light); border-left: 4px solid var(--warning); }
+        .callout.success { background: var(--success-light); border-left: 4px solid var(--success); }
+
+        /* Cost summary */
+        .cost-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        .cost-item {
+            background: var(--bg-alt);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            text-align: center;
+        }
+        .cost-item .cost-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .cost-item .cost-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+        .cost-item .cost-note {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        /* Print */
+        @media print {
+            .nav { display: none; }
+            section { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Tech Stack Recommendation</h1>
+    <div class="subtitle">Vehicle Part Lookup Widget — Kaizenia Limited</div>
+    <div class="meta">Prepared 2 April 2026 &middot; Phase 0 Deliverable</div>
+    <span class="badge">For Review & Approval</span>
+</div>
+
+<div class="nav">
+    <div class="nav-inner">
+        <a href="#architecture" class="active">Architecture</a>
+        <a href="#frontend">Frontend</a>
+        <a href="#backend">Backend</a>
+        <a href="#vrm-api">VRM APIs</a>
+        <a href="#battery-data">Battery Data</a>
+        <a href="#hosting">Hosting</a>
+        <a href="#embed">Embed Strategy</a>
+        <a href="#costs">Costs</a>
+        <a href="#decisions">Decisions</a>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- ============ ARCHITECTURE ============ -->
+    <section id="architecture">
+        <h2><span class="icon">◆</span> System Architecture</h2>
+        <p>The widget is a self-contained frontend app backed by a lightweight API proxy. The proxy protects third-party API keys, transforms responses, and enables the dual-embed delivery model (iFrame + JS).</p>
+
+        <div class="architecture">
+            <div class="arch-label">Stockist's Website</div>
+            <div class="arch-row">
+                <div class="arch-box">&lt;iframe&gt; Embed</div>
+                <div style="font-size:0.8rem;color:var(--text-muted)">or</div>
+                <div class="arch-box">&lt;script&gt; Embed</div>
+            </div>
+
+            <div class="arch-divider">
+                <span class="arch-divider-label">Kaizenia Hosted</span>
+            </div>
+
+            <div class="arch-label">Widget Frontend</div>
+            <div class="arch-row">
+                <div class="arch-box highlight">Svelte Widget App</div>
+            </div>
+            <div class="arch-row">
+                <div class="arch-arrow">↕</div>
+            </div>
+
+            <div class="arch-label">API Layer</div>
+            <div class="arch-row">
+                <div class="arch-box green">API Proxy (Hono on Cloudflare Workers)</div>
+            </div>
+            <div class="arch-row">
+                <div class="arch-arrow">↕</div>
+            </div>
+
+            <div class="arch-label">External Services</div>
+            <div class="arch-row">
+                <div class="arch-box amber">VRM Lookup API</div>
+                <div class="arch-box amber">Battery / Parts Data</div>
+                <div class="arch-box">Stockist Product Feed</div>
+            </div>
+        </div>
+
+        <div class="callout info">
+            <strong>Key design principle:</strong> The core is product-agnostic. Battery is the first "product module" — the same VRM lookup feeds into any product category (wipers, bulbs, oil, etc.) via a pluggable module interface.
+        </div>
+
+        <h3>Why this architecture?</h3>
+        <ul style="margin-left:1.25rem; color: var(--text-muted); font-size: 0.9rem;">
+            <li style="margin-bottom:0.5rem"><strong>API proxy is essential</strong> — third-party API keys must never reach the client. The proxy also lets us cache responses, rate-limit per stockist, and transform data into a consistent format regardless of upstream provider.</li>
+            <li style="margin-bottom:0.5rem"><strong>Serverless edge</strong> — deploying the proxy on Cloudflare Workers puts it close to UK users with zero server management. Sub-50ms cold starts.</li>
+            <li style="margin-bottom:0.5rem"><strong>Dual embed from one build</strong> — the Svelte app compiles to a Web Component, which can be loaded via script tag or rendered inside an iFrame we host. One codebase, two delivery paths.</li>
+        </ul>
+    </section>
+
+    <!-- ============ FRONTEND ============ -->
+    <section id="frontend">
+        <h2><span class="icon">◆</span> Frontend Framework</h2>
+        <p>The widget must be under 100KB gzipped, embed cleanly into any website without style conflicts, and work at 320px width. This rules out heavier frameworks.</p>
+
+        <div class="comparison">
+            <div class="card recommended">
+                <h4>Svelte 5</h4>
+                <div class="card-sub">Compiled, no runtime overhead</div>
+                <ul>
+                    <li>Compiles away — tiny bundle (~5KB runtime)</li>
+                    <li>Native Web Component output via customElement</li>
+                    <li>Reactive by default — clean, readable code</li>
+                    <li>Built-in transitions and animations</li>
+                    <li>Strong TypeScript support</li>
+                    <li class="neutral">Smaller ecosystem than React</li>
+                </ul>
+                <div class="score-row"><span class="score-label">Bundle size</span><div class="score-bar"><div class="score-fill high" style="width:95%"></div></div></div>
+                <div class="score-row"><span class="score-label">Dev speed</span><div class="score-bar"><div class="score-fill high" style="width:85%"></div></div></div>
+                <div class="score-row"><span class="score-label">Embed friendly</span><div class="score-bar"><div class="score-fill high" style="width:95%"></div></div></div>
+                <div class="score-row"><span class="score-label">Ecosystem</span><div class="score-bar"><div class="score-fill mid" style="width:65%"></div></div></div>
+            </div>
+
+            <div class="card">
+                <h4>Preact</h4>
+                <div class="card-sub">Lightweight React alternative (3KB)</div>
+                <ul>
+                    <li>React-compatible API in 3KB</li>
+                    <li>Huge ecosystem via React compat</li>
+                    <li>Good Web Component support</li>
+                    <li class="con">Still ships a runtime (virtual DOM)</li>
+                    <li class="con">Slightly larger total bundle than Svelte</li>
+                </ul>
+                <div class="score-row"><span class="score-label">Bundle size</span><div class="score-bar"><div class="score-fill high" style="width:85%"></div></div></div>
+                <div class="score-row"><span class="score-label">Dev speed</span><div class="score-bar"><div class="score-fill high" style="width:80%"></div></div></div>
+                <div class="score-row"><span class="score-label">Embed friendly</span><div class="score-bar"><div class="score-fill high" style="width:80%"></div></div></div>
+                <div class="score-row"><span class="score-label">Ecosystem</span><div class="score-bar"><div class="score-fill high" style="width:90%"></div></div></div>
+            </div>
+
+            <div class="card">
+                <h4>Vanilla JS + Lit</h4>
+                <div class="card-sub">Web Components with minimal abstraction</div>
+                <ul>
+                    <li>Absolute smallest bundle possible</li>
+                    <li>Lit adds ~5KB for templating</li>
+                    <li>Native Web Components — no framework</li>
+                    <li class="con">More boilerplate, slower to develop</li>
+                    <li class="con">No built-in state management</li>
+                </ul>
+                <div class="score-row"><span class="score-label">Bundle size</span><div class="score-bar"><div class="score-fill high" style="width:98%"></div></div></div>
+                <div class="score-row"><span class="score-label">Dev speed</span><div class="score-bar"><div class="score-fill mid" style="width:55%"></div></div></div>
+                <div class="score-row"><span class="score-label">Embed friendly</span><div class="score-bar"><div class="score-fill high" style="width:95%"></div></div></div>
+                <div class="score-row"><span class="score-label">Ecosystem</span><div class="score-bar"><div class="score-fill mid" style="width:50%"></div></div></div>
+            </div>
+        </div>
+
+        <div class="decision">
+            <strong>Recommendation: Svelte 5</strong> — Best balance of tiny output, developer productivity, and native Web Component support. The compile-step approach means almost zero runtime overhead, keeping us well under the 100KB budget even as we add product modules.
+        </div>
+
+        <h3>Build Tooling</h3>
+        <table class="data-table">
+            <tr><th>Tool</th><th>Purpose</th><th>Why</th></tr>
+            <tr><td><strong>Vite</strong></td><td>Dev server + bundler</td><td>Fast HMR, native Svelte plugin, excellent for library/widget builds</td></tr>
+            <tr><td><strong>TypeScript</strong></td><td>Type safety</td><td>Catches errors early, essential for product-module plugin interface</td></tr>
+            <tr><td><strong>Vitest</strong></td><td>Unit testing</td><td>Vite-native, fast, compatible with Svelte components</td></tr>
+            <tr><td><strong>Playwright</strong></td><td>E2E testing</td><td>Cross-browser embed testing (WordPress, Shopify, Wix)</td></tr>
+            <tr><td><strong>ESLint + Prettier</strong></td><td>Linting & formatting</td><td>Consistent code style from day one</td></tr>
+        </table>
+    </section>
+
+    <!-- ============ BACKEND ============ -->
+    <section id="backend">
+        <h2><span class="icon">◆</span> Backend / API Proxy</h2>
+        <p>The backend is intentionally thin — it proxies VRM and parts data APIs, manages stockist API keys, caches responses, and serves the widget assets. No database needed for v1.</p>
+
+        <div class="comparison">
+            <div class="card recommended">
+                <h4>Hono + Cloudflare Workers</h4>
+                <div class="card-sub">Edge-first, serverless</div>
+                <ul>
+                    <li>Sub-50ms cold starts at the edge</li>
+                    <li>Zero server management</li>
+                    <li>Built-in KV store for caching VRM responses</li>
+                    <li>Free tier: 100K requests/day</li>
+                    <li>Hono is ultra-lightweight (14KB)</li>
+                    <li class="neutral">Less flexibility than a full Node server</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h4>Express/Fastify on Vercel</h4>
+                <div class="card-sub">Serverless functions</div>
+                <ul>
+                    <li>Familiar Node.js patterns</li>
+                    <li>Easy deployment via Git push</li>
+                    <li>Good free tier</li>
+                    <li class="con">Cold starts 200-500ms (serverless functions)</li>
+                    <li class="con">Vercel functions run in one region by default</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h4>Node.js on AWS/GCP</h4>
+                <div class="card-sub">Traditional cloud hosting</div>
+                <ul>
+                    <li>Full control over infrastructure</li>
+                    <li>Any middleware or library</li>
+                    <li class="con">Server management overhead</li>
+                    <li class="con">Overkill for a proxy layer</li>
+                    <li class="con">Higher cost for low traffic</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="decision">
+            <strong>Recommendation: Hono on Cloudflare Workers</strong> — Perfect fit for an API proxy. Edge deployment means fast responses for UK users, KV store handles caching, and the generous free tier covers early-stage traffic. No servers to manage — critical for a sole developer.
+        </div>
+
+        <h3>API Proxy Responsibilities</h3>
+        <table class="data-table">
+            <tr><th>Function</th><th>Detail</th></tr>
+            <tr><td>VRM lookup proxy</td><td>Receive reg number from widget, call VRM provider, return normalised vehicle data</td></tr>
+            <tr><td>Parts data proxy</td><td>Map vehicle to battery specs (and future product modules) via TecDoc or similar</td></tr>
+            <tr><td>Response caching</td><td>Cache VRM responses in KV (same reg = same vehicle) — reduces API costs significantly</td></tr>
+            <tr><td>Stockist key management</td><td>Each stockist gets an API key; proxy validates and rate-limits per key</td></tr>
+            <tr><td>CORS handling</td><td>Allow widget to call proxy from any stockist domain</td></tr>
+        </table>
+    </section>
+
+    <!-- ============ VRM APIs ============ -->
+    <section id="vrm-api">
+        <h2><span class="icon">◆</span> VRM Lookup API Comparison</h2>
+        <p>The VRM (Vehicle Registration Mark) API is the most critical external dependency. Every lookup starts here. We need make, model, year, engine, fuel type, and ideally trim-level data.</p>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(event, 'vrm-comparison')">Comparison</button>
+            <button class="tab-btn" onclick="switchTab(event, 'vrm-detail')">Detailed Breakdown</button>
+        </div>
+
+        <div id="vrm-comparison" class="tab-content active">
+            <table class="data-table">
+                <tr>
+                    <th>Provider</th>
+                    <th>Price per Lookup</th>
+                    <th>Data Quality</th>
+                    <th>Trim/Engine Detail</th>
+                    <th>Free Tier</th>
+                </tr>
+                <tr>
+                    <td><strong>DVLA VES API</strong></td>
+                    <td><span class="tag green">Free</span></td>
+                    <td><span class="tag amber">Basic</span></td>
+                    <td><span class="tag red">No</span></td>
+                    <td>Unlimited</td>
+                </tr>
+                <tr>
+                    <td><strong>UK Vehicle Data</strong></td>
+                    <td>~£0.05 - £0.15</td>
+                    <td><span class="tag green">Excellent</span></td>
+                    <td><span class="tag green">Yes</span></td>
+                    <td>Trial credits</td>
+                </tr>
+                <tr>
+                    <td><strong>Cazana / Motorway</strong></td>
+                    <td>~£0.10 - £0.30</td>
+                    <td><span class="tag green">Excellent</span></td>
+                    <td><span class="tag green">Yes</span></td>
+                    <td>Trial only</td>
+                </tr>
+                <tr>
+                    <td><strong>HPI / Cap HPI</strong></td>
+                    <td>~£0.20 - £0.50</td>
+                    <td><span class="tag green">Excellent</span></td>
+                    <td><span class="tag green">Yes</span></td>
+                    <td>Enterprise only</td>
+                </tr>
+            </table>
+        </div>
+
+        <div id="vrm-detail" class="tab-content">
+            <div class="collapsible">
+                <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                    DVLA VES API (Free, Government)
+                    <span class="arrow">▶</span>
+                </div>
+                <div class="collapsible-body">
+                    <p>The official DVLA Vehicle Enquiry Service API. Free to use, returns basic vehicle data: make, model (sometimes generic), colour, fuel type, engine size, year of manufacture, MOT status, tax status.</p>
+                    <p><strong>Limitations:</strong> Does not return trim level, exact engine variant, or any parts-mapping data. "Model" field can be vague (e.g. "GOLF" rather than "Golf GTI 2.0 TSI"). Not sufficient on its own for battery specification lookup — but useful as a free supplementary data source (e.g. for MOT status display).</p>
+                    <p><strong>Best for:</strong> MOT status feature (future scope), basic vehicle confirmation, supplementing a paid provider.</p>
+                </div>
+            </div>
+            <div class="collapsible">
+                <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                    UK Vehicle Data (ukvehicledata.co.uk)
+                    <span class="arrow">▶</span>
+                </div>
+                <div class="collapsible-body">
+                    <p>UK-focused vehicle data provider. Returns comprehensive vehicle details including make, model, trim, engine code, fuel type, BHP, transmission, body style, and more. Multiple API packages available.</p>
+                    <p><strong>Pricing:</strong> Credit-based system. Vehicle data lookups typically £0.05-£0.15 per query depending on volume and package. Free trial credits available for testing.</p>
+                    <p><strong>Strengths:</strong> Good trim-level coverage, UK-specific focus, reasonable pricing, straightforward REST API, good documentation.</p>
+                    <p><strong>Best for:</strong> Primary VRM lookup provider — good balance of cost, data quality, and simplicity.</p>
+                </div>
+            </div>
+            <div class="collapsible">
+                <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                    Cazana / Motorway
+                    <span class="arrow">▶</span>
+                </div>
+                <div class="collapsible-body">
+                    <p>Automotive data platform (now part of Motorway group). High accuracy vehicle identification with valuation data. Strong on trim-level identification.</p>
+                    <p><strong>Pricing:</strong> Typically £0.10-£0.30 per lookup. Enterprise pricing varies. Trial available on request.</p>
+                    <p><strong>Strengths:</strong> Very high accuracy on trim/variant identification. Excellent for distinguishing between vehicles that share a registration-era model but have different specs.</p>
+                    <p><strong>Considerations:</strong> More expensive than UK Vehicle Data. Primarily aimed at automotive trade/valuation market — may be more data than we need for parts lookup.</p>
+                </div>
+            </div>
+            <div class="collapsible">
+                <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                    HPI / Cap HPI
+                    <span class="arrow">▶</span>
+                </div>
+                <div class="collapsible-body">
+                    <p>Industry-standard vehicle data provider owned by Solera. Comprehensive data including history checks, valuations, and technical specifications.</p>
+                    <p><strong>Pricing:</strong> Enterprise/contract pricing only. Typically £0.20-£0.50+ per query. Higher barrier to entry — suited for established businesses with high query volumes.</p>
+                    <p><strong>Strengths:</strong> Most comprehensive data. Industry standard. Trusted by dealers and insurers.</p>
+                    <p><strong>Considerations:</strong> Overkill and too expensive for MVP. No self-service trial. Better suited as an upgrade path once volume justifies the cost.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="decision">
+            <strong>Recommendation: UK Vehicle Data as primary provider</strong> — Best cost-to-quality ratio for MVP. Good trim-level coverage, reasonable per-query pricing, UK-focused. Supplement with the free DVLA VES API for MOT status when that feature is added later. The API proxy architecture means we can swap providers without changing the widget.
+        </div>
+
+        <div class="callout info">
+            <strong>Cost management via caching:</strong> By caching VRM responses in Cloudflare KV (a registration maps to the same vehicle), we can dramatically reduce API costs. A popular registration looked up 100 times only costs one API call. Cache TTL of 30 days is sensible — vehicles don't change specs.
+        </div>
+    </section>
+
+    <!-- ============ BATTERY DATA ============ -->
+    <section id="battery-data">
+        <h2><span class="icon">◆</span> Battery & Parts Data</h2>
+        <p>Once we identify the vehicle, we need to map it to compatible battery specifications. This is the "product module" layer — designed to be pluggable for future product types.</p>
+
+        <div class="comparison">
+            <div class="card recommended">
+                <h4>TecDoc / TecAlliance</h4>
+                <div class="card-sub">Industry-standard parts catalogue</div>
+                <ul>
+                    <li>Covers batteries, wipers, bulbs, filters, oil — all future modules</li>
+                    <li>Standardised vehicle-to-part mapping</li>
+                    <li>Used by most UK motor factors</li>
+                    <li>REST API available (TecDoc Web Service)</li>
+                    <li class="con">Licensing required — annual fee + per-query costs</li>
+                    <li class="con">Data can be complex to navigate</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h4>Supplier / Brand API</h4>
+                <div class="card-sub">e.g. Envirobatt's own data</div>
+                <ul>
+                    <li>Specific to the brands the stockist sells</li>
+                    <li>May include stock and pricing data</li>
+                    <li>Potentially free if supplier provides it</li>
+                    <li class="con">Only covers one brand's products</li>
+                    <li class="con">Locks the platform to that supplier</li>
+                    <li class="con">May not exist — needs confirming with Envirobatt</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h4>Custom Database</h4>
+                <div class="card-sub">Build and maintain our own mapping</div>
+                <ul>
+                    <li>Full control over data structure</li>
+                    <li>No licensing costs</li>
+                    <li>Can tailor to exact needs</li>
+                    <li class="con">Massive maintenance burden</li>
+                    <li class="con">Thousands of vehicle-to-battery mappings</li>
+                    <li class="con">Not viable for one developer</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="decision">
+            <strong>Recommendation: TecDoc (TecAlliance)</strong> — The only option that scales across product types. Essential for the product-agnostic platform vision. The same licence that powers battery lookup also powers wiper blades, bulbs, oil specs, and filters — making future modules a front-end effort rather than a new data integration. <br><br>
+            <strong>Action needed:</strong> Shane to confirm with Envirobatt whether they already have a TecDoc licence or data feed. If not, we need to evaluate TecAlliance pricing for the Kaizenia platform.
+        </div>
+
+        <div class="callout warn">
+            <strong>Fallback option:</strong> If TecDoc licensing is too expensive for MVP, we can start with a static battery database (CSV/JSON) curated from Envirobatt's product range. This gets v1 live quickly, with TecDoc integration as a v1.x upgrade. The product module interface would be the same either way.
+        </div>
+    </section>
+
+    <!-- ============ HOSTING ============ -->
+    <section id="hosting">
+        <h2><span class="icon">◆</span> Hosting & Deployment</h2>
+        <p>The hosting strategy serves two things: the widget frontend (static assets) and the API proxy (serverless functions). Both can live on the same platform.</p>
+
+        <div class="comparison">
+            <div class="card recommended">
+                <h4>Cloudflare Pages + Workers</h4>
+                <div class="card-sub">All-in-one edge platform</div>
+                <ul>
+                    <li>Pages hosts the widget static assets (free)</li>
+                    <li>Workers runs the API proxy (free tier: 100K req/day)</li>
+                    <li>KV store for VRM response caching</li>
+                    <li>Global CDN — fast for UK users</li>
+                    <li>Git-based deployments with preview URLs</li>
+                    <li>Custom domains included</li>
+                </ul>
+                <div class="cost-grid">
+                    <div class="cost-item">
+                        <div class="cost-value">£0</div>
+                        <div class="cost-label">Hosting (free tier)</div>
+                        <div class="cost-note">Up to 100K requests/day</div>
+                    </div>
+                    <div class="cost-item">
+                        <div class="cost-value">£5</div>
+                        <div class="cost-label">Workers Paid (if needed)</div>
+                        <div class="cost-note">10M requests/month</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>Vercel</h4>
+                <div class="card-sub">Popular serverless platform</div>
+                <ul>
+                    <li>Excellent DX — Git push to deploy</li>
+                    <li>Serverless functions for API</li>
+                    <li>Good free tier</li>
+                    <li class="con">Functions run in one region by default</li>
+                    <li class="con">Edge functions more limited than Workers</li>
+                    <li class="con">No built-in KV — need external cache</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="decision">
+            <strong>Recommendation: Cloudflare Pages + Workers</strong> — One platform for everything. Free hosting, edge-deployed API proxy, built-in KV caching, preview deployments. The free tier comfortably covers MVP and early Envirobatt traffic. Scales to £5/month when needed.
+        </div>
+    </section>
+
+    <!-- ============ EMBED STRATEGY ============ -->
+    <section id="embed">
+        <h2><span class="icon">◆</span> Dual Embed Strategy</h2>
+        <p>The widget ships two embed methods from the same codebase. Stockists pick whichever suits their platform best.</p>
+
+        <div class="comparison">
+            <div class="card">
+                <h4>iFrame Embed</h4>
+                <div class="card-sub">Easiest for stockists</div>
+                <ul>
+                    <li>Complete style isolation — zero CSS conflicts</li>
+                    <li>One line of HTML to embed</li>
+                    <li>Works on any platform (WordPress, Shopify, Wix, custom)</li>
+                    <li>Responsive via container queries</li>
+                    <li class="neutral">Slightly less flexible for deep integration</li>
+                </ul>
+                <div style="background:var(--bg-alt);padding:1rem;border-radius:var(--radius);margin-top:1rem;font-family:monospace;font-size:0.8rem;overflow-x:auto;">
+                    &lt;iframe src="https://widget.kaizenia.com/battery?key=ENV_KEY" style="width:100%;border:none;min-height:500px"&gt;&lt;/iframe&gt;
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>JavaScript Embed</h4>
+                <div class="card-sub">More flexible, uses Shadow DOM</div>
+                <ul>
+                    <li>Loads as a Web Component via Shadow DOM</li>
+                    <li>Style isolation via Shadow DOM encapsulation</li>
+                    <li>Can interact with host page (events, callbacks)</li>
+                    <li>Smaller overhead than iFrame (no separate document)</li>
+                    <li class="neutral">Requires JavaScript enabled</li>
+                </ul>
+                <div style="background:var(--bg-alt);padding:1rem;border-radius:var(--radius);margin-top:1rem;font-family:monospace;font-size:0.8rem;overflow-x:auto;">
+                    &lt;script src="https://widget.kaizenia.com/embed.js" data-key="ENV_KEY"&gt;&lt;/script&gt;<br>
+                    &lt;kaizenia-lookup product="battery"&gt;&lt;/kaizenia-lookup&gt;
+                </div>
+            </div>
+        </div>
+
+        <div class="callout success">
+            <strong>How both work from one codebase:</strong> The Svelte app compiles to a Web Component (<code>&lt;kaizenia-lookup&gt;</code>). The JS embed loads this component directly into the host page's Shadow DOM. The iFrame embed loads a hosted HTML page that contains the same component. Same code, two delivery wrappers.
+        </div>
+
+        <div class="callout info">
+            <strong>Note the <code>product="battery"</code> attribute</strong> — this is the product module selector. When wiper blades or bulbs are added later, the stockist simply changes this attribute (or adds multiple widgets). The architecture supports this from day one.
+        </div>
+    </section>
+
+    <!-- ============ COSTS ============ -->
+    <section id="costs">
+        <h2><span class="icon">◆</span> Estimated Running Costs</h2>
+        <p>Monthly cost estimates for the Envirobatt MVP based on expected early traffic (500–2,000 lookups/month).</p>
+
+        <div class="cost-grid">
+            <div class="cost-item">
+                <div class="cost-value">£0</div>
+                <div class="cost-label">Hosting</div>
+                <div class="cost-note">Cloudflare free tier</div>
+            </div>
+            <div class="cost-item">
+                <div class="cost-value">£25 - £100</div>
+                <div class="cost-label">VRM API</div>
+                <div class="cost-note">500-2K lookups @ ~£0.05-£0.10<br>(minus cache hits)</div>
+            </div>
+            <div class="cost-item">
+                <div class="cost-value">TBC</div>
+                <div class="cost-label">TecDoc Licence</div>
+                <div class="cost-note">Annual fee — needs quoting</div>
+            </div>
+            <div class="cost-item">
+                <div class="cost-value">£0</div>
+                <div class="cost-label">Domain & SSL</div>
+                <div class="cost-note">Cloudflare provides both free</div>
+            </div>
+        </div>
+
+        <div class="callout info">
+            <strong>Cost scaling:</strong> VRM caching via Cloudflare KV means repeated lookups for the same registration are free after the first call. In practice, popular vehicles (Ford Fiesta, VW Golf etc.) will be cached quickly, reducing actual API spend significantly below the raw lookup count.
+        </div>
+    </section>
+
+    <!-- ============ DECISIONS ============ -->
+    <section id="decisions">
+        <h2><span class="icon">◆</span> Decisions Summary</h2>
+        <p>All recommendations in one place for sign-off.</p>
+
+        <table class="data-table">
+            <tr><th>Decision</th><th>Recommendation</th><th>Status</th></tr>
+            <tr><td>Frontend framework</td><td>Svelte 5 + TypeScript</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>Build tooling</td><td>Vite + Vitest + Playwright</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>Backend / API proxy</td><td>Hono on Cloudflare Workers</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>Hosting</td><td>Cloudflare Pages + Workers</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>VRM lookup provider</td><td>UK Vehicle Data (primary)</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>Battery/parts data</td><td>TecDoc (or static feed for MVP fallback)</td><td><span class="tag amber">Needs Envirobatt Input</span></td></tr>
+            <tr><td>Widget delivery</td><td>Dual: iFrame + JS Web Component</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>Embed architecture</td><td>Svelte → Web Component (Shadow DOM)</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>Caching</td><td>Cloudflare KV (30-day TTL on VRM)</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>Versioning</td><td>vMajor.Feature.Hotfix</td><td><span class="tag green">Agreed</span></td></tr>
+            <tr><td>Branching</td><td>Feature branches + PR review</td><td><span class="tag green">Agreed</span></td></tr>
+        </table>
+
+        <h3>Awaiting Your Input</h3>
+        <ol style="margin-left:1.25rem; color: var(--text-muted); font-size: 0.9rem; line-height: 2;">
+            <li>Does Envirobatt have a TecDoc licence or their own product data feed?</li>
+            <li>What is Envirobatt's website platform (WordPress, Shopify, custom)?</li>
+            <li>Pricing preference: show price, indicative price, or enquiry/CTA only?</li>
+            <li>Comfortable with ~£25-£100/month VRM API cost to start?</li>
+        </ol>
+    </section>
+
+</div>
+
+<footer>
+    Kaizenia Limited &middot; Vehicle Part Lookup &middot; Tech Stack Recommendation v0.1 &middot; April 2026
+</footer>
+
+<script>
+    // Tab switching
+    function switchTab(e, tabId) {
+        const section = e.target.closest('section');
+        section.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        section.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        e.target.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+    }
+
+    // Collapsible sections
+    function toggleCollapsible(header) {
+        header.closest('.collapsible').classList.toggle('open');
+    }
+
+    // Sticky nav active state
+    const navLinks = document.querySelectorAll('.nav a');
+    const sections = document.querySelectorAll('section[id]');
+
+    function updateActiveNav() {
+        const scrollPos = window.scrollY + 80;
+        sections.forEach(section => {
+            const top = section.offsetTop;
+            const bottom = top + section.offsetHeight;
+            const id = section.getAttribute('id');
+            const link = document.querySelector(`.nav a[href="#${id}"]`);
+            if (link) {
+                if (scrollPos >= top && scrollPos < bottom) {
+                    navLinks.forEach(l => l.classList.remove('active'));
+                    link.classList.add('active');
+                }
+            }
+        });
+    }
+    window.addEventListener('scroll', updateActiveNav);
+
+    // Animate score bars on scroll
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.querySelectorAll('.score-fill').forEach(bar => {
+                    const width = bar.style.width;
+                    bar.style.width = '0%';
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            bar.style.width = width;
+                        });
+                    });
+                });
+            }
+        });
+    }, { threshold: 0.2 });
+
+    document.querySelectorAll('.comparison').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
