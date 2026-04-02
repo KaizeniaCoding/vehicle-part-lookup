@@ -1,15 +1,38 @@
-# Vehicle Battery Lookup
+# Vehicle Part Lookup
 
-**Consumer-Facing Widget for Stockist Websites**
-Requirements & Functional Specification - v0.1 Draft
+**Hosted Lookup Pages & Embeddable Widgets for Vehicle Part Stockists**
+Requirements & Functional Specification - v0.2 Draft
 
 ---
 
 ## 1. Purpose & Scope
 
-This document describes the functional requirements for a consumer-facing battery lookup widget that can be embedded into a stockist's existing website. The widget allows a vehicle owner to enter their UK registration number and receive a recommended battery specification - along with compatible product options - without needing to know their vehicle's make, model or battery dimensions.
+This document describes the functional requirements for a vehicle part lookup platform built by Kaizenia Limited. The platform allows a vehicle owner to enter their UK registration number and receive recommended part specifications — along with compatible product options — without needing to know their vehicle's make, model or part dimensions.
+
+The platform is **product-agnostic**: battery lookup is the first module, with the architecture designed to support additional product categories (wiper blades, bulbs, oil, tyres, filters) using the same VRM lookup infrastructure.
+
+The first customer is **Envirobatt**, a UK battery supplier.
 
 The reference implementation studied is a leading UK battery manufacturer's lookup system, considered best-in-class for this category.
+
+### 1.0 Delivery Model
+
+The platform supports three tiers of delivery from a single codebase. This means the product is a **hosted lookup page first, embeddable widget second** — reducing the barrier to entry for stockists who may not have technical skills or even a website.
+
+| Tier | Method | Stockist Effort | Use Case |
+|---|---|---|---|
+| **Tier 1: Standalone Page** | Kaizenia hosts a white-labelled lookup page per stockist (e.g. `lookup.envirobatt.co.uk` or `parts.kaizenia.com/envirobatt`) | None — stockist just links to it | Stockists with no website, limited tech skills, or who want the fastest route to live |
+| **Tier 2: iFrame Embed** | Stockist pastes a single `<iframe>` tag into their site. The iFrame loads the same hosted page from Tier 1 | Minimal — one line of HTML | Stockists with a basic website (WordPress, Wix, Shopify) who want the lookup on their own domain |
+| **Tier 3: JS Web Component** | Stockist adds a `<script>` tag and `<kaizenia-lookup>` custom element. Widget renders in Shadow DOM on their page | Moderate — two lines of HTML, optional config | Stockists wanting deeper integration, custom styling, or event callbacks |
+
+> **Key insight:** Tier 1 and Tier 2 are architecturally identical — an iFrame embed is simply the standalone page rendered inside someone else's site. This means Kaizenia builds one page, and gets both a standalone product and an embeddable widget for free.
+
+**Business implications:**
+
+- **Faster onboarding** — a stockist can go live in hours with just a link or subdomain, no embed required
+- **Lower barrier** — stockists without a website can still use the product
+- **Stronger sales pitch** — "here's your battery lookup page" is more tangible than "add this widget to your site"
+- **Upsell path** — start on Tier 1, upgrade to Tier 2/3 as the stockist sees value
 
 ### 1.1 Future Scope - What Else Could the Lookup Return?
 
@@ -33,7 +56,7 @@ The registration lookup infrastructure built for batteries could surface additio
 
 ### 2.1 Primary Flow (Registration Lookup)
 
-1. User arrives on the stockist website and sees an embedded battery finder widget
+1. User arrives on the stockist's hosted lookup page or sees an embedded battery finder widget on their site
 2. User types their UK registration number into the plate-styled input
 3. System queries a vehicle data API and identifies make, model, engine and year
 4. If the vehicle has multiple trims with different battery specs, user selects their trim
@@ -87,15 +110,19 @@ The registration lookup infrastructure built for batteries could surface additio
 | OE specification note | Should | Display if battery must match OE spec exactly (e.g. Start-Stop vehicles) |
 | Stock availability indicator | Could | In stock / available to order - requires integration with stockist inventory |
 
-### 3.4 Embeddable Widget
+### 3.4 Standalone Page & Embeddable Widget
 
 | Requirement | Priority | Notes |
 |---|---|---|
-| Embed via single code snippet | Must | One `<script>` or `<iframe>` tag - must work in WordPress, Shopify, Wix, custom HTML |
+| Hosted standalone lookup page per stockist | Must | White-labelled page with stockist branding, accessible via subdomain or path (Tier 1) |
+| Custom subdomain support | Should | e.g. `lookup.envirobatt.co.uk` pointing to the hosted page |
+| Embed via iFrame snippet | Must | Single `<iframe>` tag loads the hosted page — works on any platform (Tier 2) |
+| Embed via JS Web Component | Must | `<script>` + `<kaizenia-lookup>` custom element with Shadow DOM isolation (Tier 3) |
 | Responsive / mobile-first layout | Must | Must work at 320px width and up without horizontal scroll |
-| Configurable colour theme | Should | Light / dark / brand colour - so stockist can match their website |
+| Configurable colour theme | Should | Light / dark / brand colour — so stockist can match their website |
+| Stockist logo and branding | Should | Logo, accent colour, and CTA text configurable per stockist |
 | Configurable width | Should | Widget dimensions adjustable via embed parameters |
-| No authentication required for consumer | Must | Public-facing - zero friction, no account needed to look up a battery |
+| No authentication required for consumer | Must | Public-facing — zero friction, no account needed to look up a part |
 | Fast load time | Must | Widget JS bundle under 100KB; API response under 2 seconds |
 | Works without cookies | Should | Avoid blocking cookie banners from interrupting the lookup flow |
 
@@ -135,7 +162,7 @@ This is the most critical dependency. Every lookup starts here.
 
 | Decision Point | Option A | Option B | Option C |
 |---|---|---|---|
-| **Widget delivery method** | Hosted iFrame - Easiest for stockist, one snippet, no JS conflicts | JavaScript embed - More flexible, harder to isolate from host styles | Native CMS plugin - WordPress / Shopify app, best UX, most effort to build |
+| **Widget delivery method** | **Decided:** All three tiers — standalone hosted page + iFrame embed + JS Web Component (see Section 1.0) | | |
 | **Backend hosting** | Developer-managed cloud (AWS / GCP) - Full control | Serverless (Vercel / Netlify) - Low ops overhead, good for MVP | Stockist's own hosting - Only if stockist has technical capability |
 | **API key management** | One API key per stockist - Audit trail, rate limiting per account | Single shared key - Simpler, less secure | |
 
@@ -194,10 +221,10 @@ This is the most critical dependency. Every lookup starts here.
 
 1. **Stakeholder review:** Resolve the TBC items in section 4, particularly the VRM provider and product data source
 2. **API evaluation:** Run proof-of-concept calls against 2-3 VRM providers with real registrations to compare accuracy and response time
-3. **Technical spike:** Confirm embed method (iFrame vs JS) with a sample stockist website to check for conflicts
+3. **Technical spike:** Validate all three delivery tiers (standalone page, iFrame embed, JS Web Component) with a sample stockist website
 4. **Mockup sign-off:** Present the interactive UI mockup to the stockist for feedback before development begins
 5. **Define MVP scope:** Agree which requirements are in v1 and which are deferred - "Should" and "Could" items are candidates for deferral
 
 ---
 
-*Document status: Draft for review - v0.1*
+*Document status: Draft for review - v0.2 — updated to reflect product-agnostic platform, three-tier delivery model, and Envirobatt as first customer*

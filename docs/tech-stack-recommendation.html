@@ -450,7 +450,8 @@
 
 <div class="nav">
     <div class="nav-inner">
-        <a href="#architecture" class="active">Architecture</a>
+        <a href="#delivery-model" class="active">Delivery Model</a>
+        <a href="#architecture">Architecture</a>
         <a href="#frontend">Frontend</a>
         <a href="#backend">Backend</a>
         <a href="#vrm-api">VRM APIs</a>
@@ -463,6 +464,96 @@
 </div>
 
 <div class="container">
+
+    <!-- ============ DELIVERY MODEL ============ -->
+    <section id="delivery-model">
+        <h2><span class="icon">◆</span> Delivery Model — Page First, Widget Second</h2>
+        <p>The product is a <strong>hosted vehicle part lookup page</strong> that can also be embedded. This reframing — from "widget" to "hosted page + optional embed" — lowers the barrier for stockists and creates a stronger sales proposition.</p>
+
+        <div class="architecture">
+            <div class="arch-label">Three Tiers — One Codebase</div>
+
+            <div class="arch-row">
+                <div class="arch-box green" style="min-width:200px">
+                    <div style="font-size:0.7rem;color:var(--success);font-weight:700;margin-bottom:0.25rem">TIER 1</div>
+                    Standalone Page
+                    <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.25rem">lookup.envirobatt.co.uk</div>
+                </div>
+                <div class="arch-box highlight" style="min-width:200px">
+                    <div style="font-size:0.7rem;color:var(--primary);font-weight:700;margin-bottom:0.25rem">TIER 2</div>
+                    iFrame Embed
+                    <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.25rem">&lt;iframe&gt; loads Tier 1 page</div>
+                </div>
+                <div class="arch-box amber" style="min-width:200px">
+                    <div style="font-size:0.7rem;color:var(--warning);font-weight:700;margin-bottom:0.25rem">TIER 3</div>
+                    JS Web Component
+                    <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.25rem">&lt;kaizenia-lookup&gt; Shadow DOM</div>
+                </div>
+            </div>
+
+            <div class="arch-divider">
+                <span class="arch-divider-label">Same Svelte App</span>
+            </div>
+
+            <div class="arch-row">
+                <div class="arch-box" style="min-width:300px;border-style:dashed">
+                    Single codebase → builds to both a hosted page and a Web Component
+                </div>
+            </div>
+        </div>
+
+        <h3>Why page-first changes the business</h3>
+        <table class="data-table">
+            <tr><th></th><th>Widget-only thinking</th><th>Standalone + embed thinking</th></tr>
+            <tr>
+                <td><strong>Onboarding</strong></td>
+                <td>Stockist needs someone to add code to their site</td>
+                <td>Stockist can go live with just a link or subdomain</td>
+            </tr>
+            <tr>
+                <td><strong>Time to live</strong></td>
+                <td>Days/weeks (depends on stockist's web team)</td>
+                <td>Hours (Kaizenia sets up a page, sends the URL)</td>
+            </tr>
+            <tr>
+                <td><strong>No website?</strong></td>
+                <td>Can't use the product</td>
+                <td>The lookup page IS their product page</td>
+            </tr>
+            <tr>
+                <td><strong>Sales pitch</strong></td>
+                <td>"Add this to your website"</td>
+                <td>"Here's your battery lookup page — also embeddable if you want"</td>
+            </tr>
+            <tr>
+                <td><strong>Upsell path</strong></td>
+                <td>Single option</td>
+                <td>Tier 1 → Tier 2 → Tier 3 as stockist sees value</td>
+            </tr>
+        </table>
+
+        <div class="callout success">
+            <strong>The architectural trick:</strong> Tier 1 and Tier 2 are the same thing. An iFrame embed is literally the standalone page loaded inside someone else's site. Build one page, get both for free. Tier 3 (JS Web Component) uses the same Svelte components but compiled to a custom element with Shadow DOM isolation.
+        </div>
+
+        <h3>Per-stockist configuration</h3>
+        <p>Each stockist gets a configuration (keyed by their API key) that controls:</p>
+        <table class="data-table">
+            <tr><th>Setting</th><th>Example (Envirobatt)</th></tr>
+            <tr><td>Stockist name</td><td>Envirobatt</td></tr>
+            <tr><td>Logo URL</td><td>https://envirobatt.co.uk/logo.png</td></tr>
+            <tr><td>Accent colour</td><td>#2d8a4e</td></tr>
+            <tr><td>Theme</td><td>light / dark</td></tr>
+            <tr><td>Product modules enabled</td><td>["battery"]</td></tr>
+            <tr><td>CTA type</td><td>"link" / "enquiry" / "phone"</td></tr>
+            <tr><td>CTA target</td><td>https://envirobatt.co.uk/shop/{part_number}</td></tr>
+            <tr><td>Custom subdomain</td><td>lookup.envirobatt.co.uk</td></tr>
+        </table>
+
+        <div class="callout info">
+            <strong>Multi-tenant from day one:</strong> Even though Envirobatt is the first customer, the per-stockist config approach means onboarding a second stockist is just adding a new config entry — no code changes needed.
+        </div>
+    </section>
 
     <!-- ============ ARCHITECTURE ============ -->
     <section id="architecture">
@@ -864,44 +955,61 @@
 
     <!-- ============ EMBED STRATEGY ============ -->
     <section id="embed">
-        <h2><span class="icon">◆</span> Dual Embed Strategy</h2>
-        <p>The widget ships two embed methods from the same codebase. Stockists pick whichever suits their platform best.</p>
+        <h2><span class="icon">◆</span> Three-Tier Delivery Implementation</h2>
+        <p>The platform ships three delivery tiers from one codebase (see <a href="#delivery-model">Delivery Model</a>). Here's how each works technically.</p>
 
         <div class="comparison">
-            <div class="card">
-                <h4>iFrame Embed</h4>
-                <div class="card-sub">Easiest for stockists</div>
+            <div class="card recommended">
+                <h4>Tier 1: Standalone Page</h4>
+                <div class="card-sub">Fastest to go live — zero stockist effort</div>
                 <ul>
-                    <li>Complete style isolation — zero CSS conflicts</li>
-                    <li>One line of HTML to embed</li>
-                    <li>Works on any platform (WordPress, Shopify, Wix, custom)</li>
-                    <li>Responsive via container queries</li>
-                    <li class="neutral">Slightly less flexible for deep integration</li>
+                    <li>Full-page lookup experience, white-labelled per stockist</li>
+                    <li>Hosted by Kaizenia on Cloudflare Pages</li>
+                    <li>Custom subdomain or path per stockist</li>
+                    <li>Stockist just links to it — no code needed</li>
+                    <li>Responsive, mobile-first, works standalone</li>
                 </ul>
                 <div style="background:var(--bg-alt);padding:1rem;border-radius:var(--radius);margin-top:1rem;font-family:monospace;font-size:0.8rem;overflow-x:auto;">
-                    &lt;iframe src="https://widget.kaizenia.com/battery?key=ENV_KEY" style="width:100%;border:none;min-height:500px"&gt;&lt;/iframe&gt;
+                    https://lookup.envirobatt.co.uk<br>
+                    <span style="color:var(--text-muted)">— or —</span><br>
+                    https://parts.kaizenia.com/envirobatt
                 </div>
             </div>
 
             <div class="card">
-                <h4>JavaScript Embed</h4>
-                <div class="card-sub">More flexible, uses Shadow DOM</div>
+                <h4>Tier 2: iFrame Embed</h4>
+                <div class="card-sub">Same page, inside the stockist's site</div>
+                <ul>
+                    <li>Loads the Tier 1 page inside an iFrame</li>
+                    <li>Complete style isolation — zero CSS conflicts</li>
+                    <li>One line of HTML to embed</li>
+                    <li>Works on any platform (WordPress, Shopify, Wix)</li>
+                    <li class="neutral">Slightly less flexible for deep integration</li>
+                </ul>
+                <div style="background:var(--bg-alt);padding:1rem;border-radius:var(--radius);margin-top:1rem;font-family:monospace;font-size:0.8rem;overflow-x:auto;">
+                    &lt;iframe src="https://parts.kaizenia.com/envirobatt" style="width:100%;border:none;min-height:500px"&gt;&lt;/iframe&gt;
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>Tier 3: JS Web Component</h4>
+                <div class="card-sub">Deep integration, Shadow DOM isolation</div>
                 <ul>
                     <li>Loads as a Web Component via Shadow DOM</li>
-                    <li>Style isolation via Shadow DOM encapsulation</li>
                     <li>Can interact with host page (events, callbacks)</li>
+                    <li>Style isolation via Shadow DOM encapsulation</li>
                     <li>Smaller overhead than iFrame (no separate document)</li>
                     <li class="neutral">Requires JavaScript enabled</li>
                 </ul>
                 <div style="background:var(--bg-alt);padding:1rem;border-radius:var(--radius);margin-top:1rem;font-family:monospace;font-size:0.8rem;overflow-x:auto;">
-                    &lt;script src="https://widget.kaizenia.com/embed.js" data-key="ENV_KEY"&gt;&lt;/script&gt;<br>
+                    &lt;script src="https://parts.kaizenia.com/embed.js" data-key="ENV_KEY"&gt;&lt;/script&gt;<br>
                     &lt;kaizenia-lookup product="battery"&gt;&lt;/kaizenia-lookup&gt;
                 </div>
             </div>
         </div>
 
         <div class="callout success">
-            <strong>How both work from one codebase:</strong> The Svelte app compiles to a Web Component (<code>&lt;kaizenia-lookup&gt;</code>). The JS embed loads this component directly into the host page's Shadow DOM. The iFrame embed loads a hosted HTML page that contains the same component. Same code, two delivery wrappers.
+            <strong>How all three work from one codebase:</strong> The Svelte app compiles to both a hosted page (Tier 1 &amp; 2) and a Web Component (<code>&lt;kaizenia-lookup&gt;</code>) for Tier 3. Tier 2 is literally Tier 1 inside an iFrame — no extra code. The build produces two outputs from one source.
         </div>
 
         <div class="callout info">
@@ -955,8 +1063,8 @@
             <tr><td>Hosting</td><td>Cloudflare Pages + Workers</td><td><span class="tag blue">For Approval</span></td></tr>
             <tr><td>VRM lookup provider</td><td>UK Vehicle Data (primary)</td><td><span class="tag blue">For Approval</span></td></tr>
             <tr><td>Battery/parts data</td><td>TecDoc (or static feed for MVP fallback)</td><td><span class="tag amber">Needs Envirobatt Input</span></td></tr>
-            <tr><td>Widget delivery</td><td>Dual: iFrame + JS Web Component</td><td><span class="tag blue">For Approval</span></td></tr>
-            <tr><td>Embed architecture</td><td>Svelte → Web Component (Shadow DOM)</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>Delivery model</td><td>Three tiers: Standalone page → iFrame embed → JS Web Component</td><td><span class="tag blue">For Approval</span></td></tr>
+            <tr><td>Embed architecture</td><td>Svelte → hosted page (Tier 1/2) + Web Component / Shadow DOM (Tier 3)</td><td><span class="tag blue">For Approval</span></td></tr>
             <tr><td>Caching</td><td>Cloudflare KV (30-day TTL on VRM)</td><td><span class="tag blue">For Approval</span></td></tr>
             <tr><td>Versioning</td><td>vMajor.Feature.Hotfix</td><td><span class="tag green">Agreed</span></td></tr>
             <tr><td>Branching</td><td>Feature branches + PR review</td><td><span class="tag green">Agreed</span></td></tr>
