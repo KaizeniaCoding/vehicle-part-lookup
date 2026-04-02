@@ -1,6 +1,6 @@
 # Vehicle Part Lookup
 
-A consumer-facing embeddable widget that allows UK vehicle owners to enter their registration number and receive recommended battery specifications and compatible product options.
+A hosted vehicle part lookup platform for UK stockists. Consumers enter their registration number and receive recommended part specifications — starting with batteries, expanding to wipers, bulbs, oil, tyres and more. Delivered as a standalone white-labelled page, iFrame embed, or JS Web Component.
 
 **Built by [Kaizenia Limited](https://kaizenia.com)**
 
@@ -16,7 +16,9 @@ A consumer-facing embeddable widget that allows UK vehicle owners to enter their
 
 All project documentation lives in the [docs/](docs/) folder:
 
-- [Requirements & Functional Spec](docs/requirements.md) - v0.1 Draft
+- [Requirements & Functional Spec](docs/requirements.md) - v0.2
+- [Tech Stack Recommendation](docs/tech-stack-recommendation.html) - interactive
+- [Project Plan, Governance & RAID](docs/project-plan.html) - interactive
 
 ---
 
